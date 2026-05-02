@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVATAR: LAST STAND — Battle Royale</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --fire: #FF4E1A;
+    --fire-glow: #FF8C42;
+    --water: #00B4D8;
+    --water-glow: #90E0EF;
+    --earth: #6A994E;
+    --earth-glow: #A7C957;
+    --air: #C8B8FF;
+    --air-glow: #E8DEFF;
+    --gold: #FFD700;
+    --bg-deep: #060810;
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --radius: 20px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-deep);
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  canvas#gameCanvas {
+    position: fixed;
+    inset: 0;
+    display: none;
+    z-index: 1;
+  }
+
+  /* ── MAIN MENU ─────────────────────────────────────────── */
+  #mainMenu {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #menuBg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 80%, rgba(255,78,26,0.22) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(0,180,216,0.2) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 60% at 50% 50%, rgba(106,153,78,0.1) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 30% 10%, rgba(200,184,255,0.15) 0%, transparent 50%),
+      linear-gradient(160deg, #060810 0%, #0d1a2e 40%, #0a1020 100%);
+    animation: bgPulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes bgPulse {
+    from { filter: brightness(1); }
+    to   { filter: brightness(1.08); }
+  }
+
+  /* Animated particles */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: floatUp linear infinite;
+    opacity: 0;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) scale(1); opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:0.6; }
+    100% { transform: translateY(-100vh) scale(0.3); opacity:0; }
+  }
+
+  /* Logo */
+  #logoWrap {
+    position: relative;
+    text-align: center;
+    margin-bottom: 48px;
+    animation: logoReveal 1.2s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes logoReveal {
+    from { opacity:0; transform: translateY(-40px) scale(0.9); }
+    to   { opacity:1; transform: none; }
+  }
+
+  #logoSub {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4em;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  #logoMain {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 0%, rgba(255,215,0,0.9) 40%, #fff 70%, rgba(255,140,66,0.8) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 40px rgba(255,215,0,0.3));
+    text-shadow: none;
+  }
+
+  #logoTagline {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(14px, 2vw, 20px);
+    font-weight: 400;
+    letter-spacing: 0.25em;
+    color: rgba(255,255,255,0.55);
+    margin-top: 10px;
+    text-transform: uppercase;
+  }
+
+  /* Element badges */
+  #elementBadges {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 40px;
+    animation: fadeUp 1s 0.4s both;
+  }
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: none; }
+  }
+
+  .badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    backdrop-filter: blur(16px);
+    border: 1px solid;
+    transition: transform 0.2s;
+  }
+  .badge:hover { transform: scale(1.08); }
+  .badge.fire  { background: rgba(255,78,26,0.15); border-color: rgba(255,78,26,0.4); color: #FF8C42; }
+  .badge.water { background: rgba(0,180,216,0.15); border-color: rgba(0,180,216,0.4); color: #90E0EF; }
+  .badge.earth { background: rgba(106,153,78,0.15); border-color: rgba(106,153,78,0.4); color: #A7C957; }
+  .badge.air   { background: rgba(200,184,255,0.15); border-color: rgba(200,184,255,0.4); color: #E8DEFF; }
+  .badge-dot { width:8px; height:8px; border-radius:50%; }
+  .fire .badge-dot  { background: var(--fire); box-shadow: 0 0 8px var(--fire); }
+  .water .badge-dot { background: var(--water); box-shadow: 0 0 8px var(--water); }
+  .earth .badge-dot { background: var(--earth); box-shadow: 0 0 8px var(--earth); }
+  .air .badge-dot   { background: var(--air); box-shadow: 0 0 8px var(--air); }
+
+  /* Main menu card */
+  #menuCard {
+    background: var(--glass);
+    backdrop-filter: blur(32px) saturate(180%);
+    border: 1px solid var(--glass-border);
+    border-radius: 28px;
+    padding: 40px 48px;
+    min-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeUp 1s 0.6s both;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  .menu-btn {
+    position: relative;
+    padding: 17px 28px;
+    border-radius: 16px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: all 0.25s cubic-bezier(.16,1,.3,1);
+    overflow: hidden;
+  }
+  .menu-btn::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+    opacity:0;
+    transition: opacity 0.3s;
+  }
+  .menu-btn:hover::before { opacity:1; }
+  .menu-btn:active { transform: scale(0.97); }
+
+  .btn-play {
+    background: linear-gradient(135deg, #FF6B35 0%, #FF4E1A 50%, #E63900 100%);
+    color: #fff;
+    box-shadow: 0 8px 32px rgba(255,78,26,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  .btn-play:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 48px rgba(255,78,26,0.65), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  .btn-secondary {
+    background: var(--glass);
+    color: rgba(255,255,255,0.85);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .btn-secondary:hover {
+    background: rgba(255,255,255,0.1);
+    transform: translateY(-2px);
+    color: #fff;
+  }
+
+  /* ── HUD ────────────────────────────────────────────────── */
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    display: none;
+  }
+
+  #healthBar {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  #playerInfo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 10px 20px;
+  }
+
+  #elementIcon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  #healthTrack {
+    width: 260px;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  #healthFill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.3s ease;
+    background: linear-gradient(90deg, #6A994E, #A7C957);
+  }
+
+  #abilitiesBar {
+    position: absolute;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .ability-slot {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .ability-slot .key {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.5);
+    font-family: 'Inter', sans-serif;
+  }
+  .ability-slot.active {
+    border-color: rgba(255,255,255,0.5);
+    background: rgba(255,255,255,0.1);
+    transform: scale(1.05);
+  }
+  .ability-slot.cooling::after {
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius:16px;
+    background: rgba(0,0,0,0.6);
+    animation: cooldown 2s linear;
+  }
+  @keyframes cooldown {
+    from { clip-path: inset(0 0 0 0); }
+    to   { clip-path: inset(100% 0 0 0); }
+  }
+
+  /* Top HUD */
+  #topHud {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #playerCount {
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 8px 18px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+  }
+
+  #stormTimer {
+    background: rgba(255,78,26,0.2);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,78,26,0.3);
+    border-radius: 100px;
+    padding: 8px 18px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #FF8C42;
+  }
+
+  /* Minimap */
+  #minimap {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 160px;
+    height: 160px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+  }
+  #minimapCanvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Kill feed */
+  #killFeed {
+    position: absolute;
+    top: 80px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 260px;
+  }
+  .kill-entry {
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.8);
+    animation: slideInKill 0.3s ease, fadeOutKill 0.5s 4s ease forwards;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  @keyframes slideInKill {
+    from { transform: translateX(20px); opacity:0; }
+    to   { transform: none; opacity:1; }
+  }
+  @keyframes fadeOutKill {
+    to { opacity:0; transform: translateX(10px); }
+  }
+
+  /* ── ELEMENT SELECT ─────────────────────────────────────── */
+  #elementSelect {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    background: radial-gradient(ellipse at center, rgba(6,8,16,0.97) 0%, #060810 100%);
+  }
+
+  #elementSelect h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.9);
+  }
+
+  #elementGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .element-card {
+    width: 190px;
+    height: 260px;
+    border-radius: 24px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: all 0.35s cubic-bezier(.16,1,.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .element-card::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    opacity:0;
+    transition: opacity 0.4s;
+    border-radius:24px;
+  }
+  .element-card:hover { transform: translateY(-8px) scale(1.02); }
+  .element-card.fire-card::before  { background: radial-gradient(ellipse at 50% 100%, rgba(255,78,26,0.3) 0%, transparent 70%); }
+  .element-card.water-card::before { background: radial-gradient(ellipse at 50% 100%, rgba(0,180,216,0.3) 0%, transparent 70%); }
+  .element-card.earth-card::before { background: radial-gradient(ellipse at 50% 100%, rgba(106,153,78,0.3) 0%, transparent 70%); }
+  .element-card.air-card::before   { background: radial-gradient(ellipse at 50% 100%, rgba(200,184,255,0.3) 0%, transparent 70%); }
+  .element-card:hover::before { opacity:1; }
+
+  .element-card.fire-card:hover  { border-color: rgba(255,78,26,0.5); box-shadow: 0 20px 60px rgba(255,78,26,0.3); }
+  .element-card.water-card:hover { border-color: rgba(0,180,216,0.5); box-shadow: 0 20px 60px rgba(0,180,216,0.3); }
+  .element-card.earth-card:hover { border-color: rgba(106,153,78,0.5); box-shadow: 0 20px 60px rgba(106,153,78,0.3); }
+  .element-card.air-card:hover   { border-color: rgba(200,184,255,0.5); box-shadow: 0 20px 60px rgba(200,184,255,0.3); }
+
+  .element-emoji { font-size: 64px; filter: drop-shadow(0 0 20px currentColor); }
+  .element-name {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .element-desc {
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+    text-align: center;
+    line-height: 1.5;
+    padding: 0 16px;
+  }
+  .element-moves {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 0 16px;
+  }
+  .move-tag {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    padding: 3px 10px;
+    border-radius: 100px;
+    text-align:center;
+  }
+  .fire-card .move-tag  { background: rgba(255,78,26,0.2); color: #FF8C42; }
+  .water-card .move-tag { background: rgba(0,180,216,0.2); color: #90E0EF; }
+  .earth-card .move-tag { background: rgba(106,153,78,0.2); color: #A7C957; }
+  .air-card .move-tag   { background: rgba(200,184,255,0.2); color: #E8DEFF; }
+
+  /* ── DAMAGE FLASH ───────────────────────────────────────── */
+  #damageFlash {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    border: 4px solid transparent;
+    border-radius: 0;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  #damageFlash.flash {
+    opacity: 1;
+    animation: flashOut 0.5s ease forwards;
+  }
+  @keyframes flashOut {
+    0%   { opacity:1; border-color: rgba(255,50,50,0.8); background: rgba(255,50,50,0.1); }
+    100% { opacity:0; border-color: transparent; background: transparent; }
+  }
+
+  /* ── DEATH / WIN SCREEN ─────────────────────────────────── */
+  #endScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(20px);
+  }
+  #endTitle {
+    font-family: 'Cinzel', serif;
+    font-size: 72px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  #endSubtitle {
+    font-size: 16px;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Ability visual effects */
+  .ability-effect {
+    position: fixed;
+    pointer-events: none;
+    z-index: 60;
+    border-radius: 50%;
+    animation: effectBurst 0.6s cubic-bezier(.16,1,.3,1) forwards;
+  }
+  @keyframes effectBurst {
+    0%   { transform: scale(0); opacity:1; }
+    100% { transform: scale(4); opacity:0; }
+  }
+
+  /* Controls hint */
+  #controlsHint {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hint-row {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.04em;
+  }
+  .hint-key {
+    display: inline-block;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* Storm ring effect overlay */
+  #stormOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    pointer-events: none;
+    border: 0px solid rgba(120,60,200,0.5);
+    box-shadow: inset 0 0 120px rgba(120,60,200,0.15);
+    border-radius: 0;
+    display: none;
+    animation: stormPulse 3s ease-in-out infinite;
+  }
+  @keyframes stormPulse {
+    0%,100% { box-shadow: inset 0 0 120px rgba(120,60,200,0.15); }
+    50%      { box-shadow: inset 0 0 180px rgba(120,60,200,0.3); }
+  }
+
+  /* Loading screen */
+  #loadingScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    background: #060810;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    transition: opacity 0.8s ease;
+  }
+  #loadingScreen.hidden { opacity:0; pointer-events:none; }
+
+  #loadingLogo {
+    font-family: 'Cinzel', serif;
+    font-size: 36px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fff, rgba(255,215,0,0.9), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 2s linear infinite;
+    background-size: 200%;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 0%; }
+    100% { background-position: 200%; }
+  }
+
+  #loadingBar {
+    width: 240px;
+    height: 3px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+  #loadingFill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--fire), var(--water), var(--earth), var(--air));
+    border-radius: 100px;
+    animation: loadProgress 2s cubic-bezier(.4,0,.6,1) forwards;
+  }
+  @keyframes loadProgress {
+    from { width: 0%; }
+    to   { width: 100%; }
+  }
+
+  #loadingText {
+    font-size: 12px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* Notification toast */
+  #notification {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 250;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 10px 24px;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+    display: none;
+    animation: notifIn 0.4s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes notifIn {
+    from { opacity:0; transform: translateX(-50%) translateY(-10px); }
+    to   { opacity:1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* Selected element indicator in HUD */
+  #selectedElement {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loadingScreen">
+  <div id="loadingLogo">AVATAR: LAST STAND</div>
+  <div id="loadingBar"><div id="loadingFill"></div></div>
+  <div id="loadingText">Summoning the elements...</div>
+</div>
+
+<!-- Main Menu -->
+<div id="mainMenu">
+  <div id="menuBg"></div>
+
+  <div id="logoWrap">
+    <div id="logoSub">12 Players · 4 Elements · One Survivor</div>
+    <div id="logoMain">AVATAR<br>LAST STAND</div>
+    <div id="logoTagline">Battle Royale</div>
+  </div>
+
+  <div id="elementBadges">
+    <div class="badge fire"><div class="badge-dot"></div>🔥 Fire Nation</div>
+    <div class="badge water"><div class="badge-dot"></div>🌊 Water Tribe</div>
+    <div class="badge earth"><div class="badge-dot"></div>🪨 Earth Kingdom</div>
+    <div class="badge air"><div class="badge-dot"></div>🌪️ Air Nomads</div>
+  </div>
+
+  <div id="menuCard">
+    <button class="menu-btn btn-play" onclick="showElementSelect()">⚔️ &nbsp;ENTER THE ARENA</button>
+    <button class="menu-btn btn-secondary" onclick="showControls()">🎮 &nbsp;CONTROLS</button>
+    <button class="menu-btn btn-secondary" onclick="showAbout()">📜 &nbsp;LORE & ELEMENTS</button>
+  </div>
+</div>
+
+<!-- Element Select -->
+<div id="elementSelect">
+  <h2>CHOOSE YOUR ELEMENT</h2>
+  <div id="elementGrid">
+    <div class="element-card fire-card" onclick="startGame('fire')">
+      <div class="element-emoji">🔥</div>
+      <div class="element-name" style="color:#FF8C42">Fire Bender</div>
+      <div class="element-desc">Aggressive force. Master the power of fire and lightning.</div>
+      <div class="element-moves">
+        <div class="move-tag">🔥 Fire Blast</div>
+        <div class="move-tag">⚡ Lightning Strike</div>
+        <div class="move-tag">🌋 Fire Wave</div>
+      </div>
+    </div>
+    <div class="element-card water-card" onclick="startGame('water')">
+      <div class="element-emoji">🌊</div>
+      <div class="element-name" style="color:#90E0EF">Water Bender</div>
+      <div class="element-desc">Fluid and adaptive. Control water, ice, and healing.</div>
+      <div class="element-moves">
+        <div class="move-tag">🌊 Water Whip</div>
+        <div class="move-tag">🧊 Ice Spike</div>
+        <div class="move-tag">💧 Water Dome</div>
+      </div>
+    </div>
+    <div class="element-card earth-card" onclick="startGame('earth')">
+      <div class="element-emoji">🪨</div>
+      <div class="element-name" style="color:#A7C957">Earth Bender</div>
+      <div class="element-desc">Immovable strength. Command stone, metal, and seismic force.</div>
+      <div class="element-moves">
+        <div class="move-tag">🪨 Rock Launch</div>
+        <div class="move-tag">⛰️ Earth Wall</div>
+        <div class="move-tag">🌍 Seismic Wave</div>
+      </div>
+    </div>
+    <div class="element-card air-card" onclick="startGame('air')">
+      <div class="element-emoji">🌪️</div>
+      <div class="element-name" style="color:#E8DEFF">Air Bender</div>
+      <div class="element-desc">Swift and evasive. Harness the wind and achieve flight.</div>
+      <div class="element-moves">
+        <div class="move-tag">🌪️ Air Blade</div>
+        <div class="move-tag">💨 Wind Burst</div>
+        <div class="move-tag">🌀 Tornado Spin</div>
+      </div>
+    </div>
+  </div>
+  <button class="menu-btn btn-secondary" style="width:200px" onclick="backToMenu()">← BACK</button>
+</div>
+
+<!-- Game Canvas -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <!-- Top -->
+  <div id="topHud">
+    <div id="playerCount">👥 <span id="aliveCount">12</span> Alive</div>
+    <div id="stormTimer">🌀 Storm: <span id="stormTime">120s</span></div>
+  </div>
+
+  <!-- Selected element top-left -->
+  <div id="selectedElement">
+    <span id="elemIcon">🔥</span>
+    <span id="elemName" style="color:#FF8C42">Fire Bender</span>
+  </div>
+
+  <!-- Minimap -->
+  <div id="minimap">
+    <canvas id="minimapCanvas" width="160" height="160"></canvas>
+  </div>
+
+  <!-- Kill feed -->
+  <div id="killFeed"></div>
+
+  <!-- Abilities -->
+  <div id="abilitiesBar">
+    <div class="ability-slot" id="slot1"><span id="ab1Icon">🔥</span><span class="key">Q</span></div>
+    <div class="ability-slot" id="slot2"><span id="ab2Icon">⚡</span><span class="key">E</span></div>
+    <div class="ability-slot" id="slot3"><span id="ab3Icon">🌋</span><span class="key">R</span></div>
+    <div class="ability-slot" id="slot4"><span id="ab4Icon">🛡️</span><span class="key">F</span></div>
+  </div>
+
+  <!-- Health bar -->
+  <div id="healthBar">
+    <div id="playerInfo">
+      <div id="elementIcon" style="background: rgba(255,78,26,0.2); color:#FF8C42">🔥</div>
+      <div>
+        <div style="font-size:11px; color:rgba(255,255,255,0.5); margin-bottom:4px; font-family:'Inter';">HEALTH</div>
+        <div id="healthTrack"><div id="healthFill" style="width:100%"></div></div>
+      </div>
+      <div id="hpText" style="font-family:'Cinzel',serif; font-size:13px; font-weight:700; color:rgba(255,255,255,0.7)">100</div>
+    </div>
+  </div>
+
+  <!-- Controls hint -->
+  <div id="controlsHint">
+    <div class="hint-row"><span class="hint-key">WASD</span> Move &nbsp;&nbsp; <span class="hint-key">Mouse</span> Aim &amp; Look</div>
+    <div class="hint-row"><span class="hint-key">Space</span> Jump &nbsp;&nbsp; <span class="hint-key">Shift</span> Sprint</div>
+    <div class="hint-row"><span class="hint-key">Q</span><span class="hint-key">E</span><span class="hint-key">R</span><span class="hint-key">F</span> Abilities &nbsp; <span class="hint-key">Esc</span> Menu</div>
+  </div>
+</div>
+
+<!-- Storm overlay -->
+<div id="stormOverlay"></div>
+
+<!-- Damage flash -->
+<div id="damageFlash"></div>
+
+<!-- Notification -->
+<div id="notification" id="notification"></div>
+
+<!-- End Screen -->
+<div id="endScreen">
+  <div id="endTitle"></div>
+  <div id="endSubtitle"></div>
+  <button class="menu-btn btn-play" style="margin-top:20px; min-width:200px" onclick="location.reload()">🔄 Play Again</button>
+  <button class="menu-btn btn-secondary" style="min-width:200px" onclick="backToMenuFromEnd()">🏠 Main Menu</button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// THREE.JS AVATAR BATTLE ROYALE — FULL IMPLEMENTATION
+// ══════════════════════════════════════════════════════════════
+
+// Inline Three.js r134 via CDN
+const script = document.createElement('script');
+script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+script.onload = initThreeApp;
+document.head.appendChild(script);
+
+// ── GLOBAL STATE ─────────────────────────────────────────────
+let scene, camera, renderer, clock;
+let player = { element: 'fire', hp: 100, maxHp: 100, alive: true };
+let players = []; // all 12 players (including user)
+let particles = [];
+let projectiles = [];
+let abilityEffects = [];
+let keys = {};
+let mouse = { x:0, y:0, dx:0, dy:0 };
+let cameraYaw = 0, cameraPitch = 0.3;
+let gameRunning = false;
+let aliveCount = 12;
+let stormRadius = 200;
+let stormTimer = 120;
+let stormInterval;
+let aiMoveTimers = [];
+let killFeedItems = [];
+let minimapCtx;
+
+const ELEMENT_COLORS = {
+  fire:  { main: 0xFF4E1A, glow: 0xFF8C42, css: '#FF4E1A', cssGlow: '#FF8C42' },
+  water: { main: 0x00B4D8, glow: 0x90E0EF, css: '#00B4D8', cssGlow: '#90E0EF' },
+  earth: { main: 0x6A994E, glow: 0xA7C957, css: '#6A994E', cssGlow: '#A7C957' },
+  air:   { main: 0xC8B8FF, glow: 0xE8DEFF, css: '#C8B8FF', cssGlow: '#E8DEFF' },
+};
+
+const ELEMENT_ABILITIES = {
+  fire:  ['🔥 Fire Blast','⚡ Lightning','🌋 Fire Wave','🛡️ Flame Shield'],
+  water: ['🌊 Water Whip','🧊 Ice Spike','💧 Water Dome','🛡️ Ice Armor'],
+  earth: ['🪨 Rock Launch','⛰️ Earth Wall','🌍 Seismic','🛡️ Stone Shield'],
+  air:   ['🌪️ Air Blade','💨 Wind Burst','🌀 Tornado','🛡️ Wind Cloak'],
+};
+
+const ELEMENT_EMOJIS = { fire:'🔥', water:'🌊', earth:'🪨', air:'🌪️' };
+
+// ── MENU FUNCTIONS ────────────────────────────────────────────
+function showElementSelect() {
+  document.getElementById('mainMenu').style.display = 'none';
+  const es = document.getElementById('elementSelect');
+  es.style.display = 'flex';
+}
+
+function backToMenu() {
+  document.getElementById('elementSelect').style.display = 'none';
+  document.getElementById('mainMenu').style.display = 'flex';
+}
+
+function backToMenuFromEnd() {
+  document.getElementById('endScreen').style.display = 'none';
+  document.getElementById('mainMenu').style.display = 'flex';
+  document.getElementById('elementSelect').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('stormOverlay').style.display = 'none';
+}
+
+function showControls() {
+  showNotif('WASD: Move | Mouse: Aim | Q/E/R/F: Abilities | Space: Jump');
+}
+
+function showAbout() {
+  showNotif('Master all 4 elements — be the last bender standing!');
+}
+
+function showNotif(msg, dur=3500) {
+  const n = document.getElementById('notification');
+  n.textContent = msg;
+  n.style.display = 'block';
+  setTimeout(() => { n.style.display = 'none'; }, dur);
+}
+
+// ── START GAME ────────────────────────────────────────────────
+function startGame(element) {
+  player.element = element;
+  player.hp = 100;
+  player.alive = true;
+  document.getElementById('elementSelect').style.display = 'none';
+  document.getElementById('gameCanvas').style.display = 'block';
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('stormOverlay').style.display = 'block';
+
+  // Update HUD for chosen element
+  const col = ELEMENT_COLORS[element];
+  const ab = ELEMENT_ABILITIES[element];
+  document.getElementById('elemIcon').textContent = ELEMENT_EMOJIS[element];
+  document.getElementById('elemName').textContent = element.charAt(0).toUpperCase()+element.slice(1)+' Bender';
+  document.getElementById('elemName').style.color = col.cssGlow;
+  document.getElementById('elementIcon').textContent = ELEMENT_EMOJIS[element];
+  document.getElementById('elementIcon').style.background = col.css+'33';
+  document.getElementById('elementIcon').style.color = col.cssGlow;
+  document.getElementById('healthFill').style.background = `linear-gradient(90deg, ${col.css}, ${col.cssGlow})`;
+  document.getElementById('ab1Icon').textContent = ab[0].slice(0,2);
+  document.getElementById('ab2Icon').textContent = ab[1].slice(0,2);
+  document.getElementById('ab3Icon').textContent = ab[2].slice(0,2);
+  document.getElementById('ab4Icon').textContent = ab[3].slice(0,2);
+
+  minimapCtx = document.getElementById('minimapCanvas').getContext('2d');
+
+  if (!scene) initThreeApp();
+  else buildWorld();
+
+  gameRunning = true;
+  startStorm();
+  requestPointerLock();
+  showNotif(`You are a ${element.charAt(0).toUpperCase()+element.slice(1)} Bender! Fight!`);
+}
+
+// ── POINTER LOCK ──────────────────────────────────────────────
+function requestPointerLock() {
+  const canvas = document.getElementById('gameCanvas');
+  canvas.requestPointerLock = canvas.requestPointerLock || canvas.mozRequestPointerLock;
+  canvas.requestPointerLock();
+}
+
+document.addEventListener('mousemove', (e) => {
+  if (!gameRunning) return;
+  if (document.pointerLockElement || document.mozPointerLockElement) {
+    cameraYaw -= e.movementX * 0.002;
+    cameraPitch -= e.movementY * 0.002;
+    cameraPitch = Math.max(-0.8, Math.min(1.0, cameraPitch));
+  }
+});
+
+document.addEventListener('click', () => {
+  if (gameRunning && player.alive) requestPointerLock();
+});
+
+// ── KEY HANDLERS ──────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (!gameRunning) return;
+  if (e.code === 'KeyQ') useAbility(0);
+  if (e.code === 'KeyE') useAbility(1);
+  if (e.code === 'KeyR') useAbility(2);
+  if (e.code === 'KeyF') useAbility(3);
+  if (e.code === 'Escape') { document.exitPointerLock && document.exitPointerLock(); }
+});
+document.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ── THREE.JS INIT ─────────────────────────────────────────────
+function initThreeApp() {
+  const canvas = document.getElementById('gameCanvas');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x0d1a2e, 0.012);
+
+  camera = new THREE.PerspectiveCamera(75, canvas.width / canvas.height, 0.1, 1000);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(canvas.width, canvas.height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  clock = new THREE.Clock();
+
+  // Resize handler
+  window.addEventListener('resize', () => {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    renderer.setSize(canvas.width, canvas.height);
+    camera.aspect = canvas.width / canvas.height;
+    camera.updateProjectionMatrix();
+  });
+
+  buildWorld();
+  animate();
+
+  // Hide loading screen
+  setTimeout(() => {
+    document.getElementById('loadingScreen').classList.add('hidden');
+    setTimeout(() => document.getElementById('loadingScreen').style.display='none', 800);
+  }, 2200);
+}
+
+// ── BUILD WORLD ───────────────────────────────────────────────
+function buildWorld() {
+  // Clear scene
+  while(scene.children.length > 0) scene.remove(scene.children[0]);
+  players = [];
+  projectiles = [];
+  particles = [];
+  abilityEffects = [];
+
+  // Sky
+  scene.background = new THREE.Color(0x0a1525);
+
+  // ── Lighting ──
+  // Ambient
+  const ambient = new THREE.AmbientLight(0x1a2a4a, 0.6);
+  scene.add(ambient);
+
+  // Directional sun
+  const sun = new THREE.DirectionalLight(0xfff5e0, 1.8);
+  sun.position.set(60, 80, 40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 0.1;
+  sun.shadow.camera.far = 400;
+  sun.shadow.camera.left = -150;
+  sun.shadow.camera.right = 150;
+  sun.shadow.camera.top = 150;
+  sun.shadow.camera.bottom = -150;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // Rim lights per element
+  const rimFire  = new THREE.PointLight(0xFF4E1A, 2, 80); rimFire.position.set(-80,-10,-80); scene.add(rimFire);
+  const rimWater = new THREE.PointLight(0x00B4D8, 2, 80); rimWater.position.set(80,-10,-80);  scene.add(rimWater);
+  const rimEarth = new THREE.PointLight(0x6A994E, 1.5, 80); rimEarth.position.set(-80,-10,80); scene.add(rimEarth);
+  const rimAir   = new THREE.PointLight(0xC8B8FF, 1.5, 80); rimAir.position.set(80,-10,80);   scene.add(rimAir);
+
+  // ── Ground ──
+  const groundGeo = new THREE.PlaneGeometry(400, 400, 80, 80);
+  // Perturb vertices for terrain
+  const pos = groundGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const dist = Math.sqrt(x*x+z*z);
+    if (dist < 180) {
+      pos.setY(i,
+        Math.sin(x*0.05)*Math.cos(z*0.05)*3 +
+        Math.sin(x*0.12+1)*Math.sin(z*0.1)*2 +
+        Math.cos(x*0.08)*Math.sin(z*0.15)*1.5
+      );
+    } else {
+      pos.setY(i, -10);
+    }
+  }
+  groundGeo.computeVertexNormals();
+
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x1a3a1a,
+    roughness: 0.9,
+    metalness: 0.0,
+  });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  ground.name = 'ground';
+  scene.add(ground);
+
+  // ── Terrain features ──
+  buildTerrain();
+
+  // ── Sky dome ──
+  buildSkyDome();
+
+  // ── Stars ──
+  buildStars();
+
+  // ── Spawn players ──
+  spawnPlayers();
+
+  aliveCount = 12;
+  stormTimer = 120;
+  stormRadius = 200;
+  document.getElementById('aliveCount').textContent = 12;
+  document.getElementById('stormTime').textContent = '120s';
+}
+
+function buildTerrain() {
+  const elements = ['fire','water','earth','air','fire','water','earth','air'];
+  const positions = [
+    [-70,0,-70], [70,0,-70], [-70,0,70], [70,0,70],
+    [0,0,-90],   [0,0,90],   [-90,0,0],  [90,0,0],
+  ];
+
+  elements.forEach((el, i) => {
+    const col = ELEMENT_COLORS[el];
+    const [bx,by,bz] = positions[i];
+
+    if (el === 'fire') {
+      // Volcanic rocks
+      for (let r=0; r<5; r++) {
+        const geo = new THREE.DodecahedronGeometry(2+Math.random()*4, 0);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x3a1a0a, roughness: 0.95, metalness: 0.05 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(bx+rand(-15,15), rand(0,3), bz+rand(-15,15));
+        m.rotation.set(rand(-1,1), rand(-1,1), rand(-1,1));
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+      }
+      // Lava glow ground decal
+      const lavaGeo = new THREE.CircleGeometry(8, 16);
+      const lavaMat = new THREE.MeshStandardMaterial({ color: 0xFF2200, emissive: 0xFF1100, emissiveIntensity:0.8, roughness:1 });
+      const lava = new THREE.Mesh(lavaGeo, lavaMat);
+      lava.rotation.x = -Math.PI/2;
+      lava.position.set(bx, 0.15, bz);
+      scene.add(lava);
+      // Point light for lava
+      const pl = new THREE.PointLight(0xFF3300, 3, 30);
+      pl.position.set(bx, 4, bz);
+      scene.add(pl);
+    }
+
+    if (el === 'water') {
+      // Water pool
+      const wGeo = new THREE.CircleGeometry(10, 24);
+      const wMat = new THREE.MeshStandardMaterial({
+        color: 0x004466,
+        emissive: 0x003355,
+        emissiveIntensity: 0.4,
+        roughness: 0.1,
+        metalness: 0.8,
+      });
+      const w = new THREE.Mesh(wGeo, wMat);
+      w.rotation.x = -Math.PI/2;
+      w.position.set(bx, 0.12, bz);
+      scene.add(w);
+      // Ice pillars
+      for (let r=0; r<3; r++) {
+        const iGeo = new THREE.CylinderGeometry(0.5+Math.random(), 1+Math.random(), 5+Math.random()*8, 6);
+        const iMat = new THREE.MeshStandardMaterial({ color: 0x80cfff, roughness:0.05, metalness:0.6, transparent:true, opacity:0.8 });
+        const ice = new THREE.Mesh(iGeo, iMat);
+        ice.position.set(bx+rand(-8,8), 2, bz+rand(-8,8));
+        scene.add(ice);
+      }
+      const pl = new THREE.PointLight(0x00B4D8, 2.5, 35);
+      pl.position.set(bx, 6, bz);
+      scene.add(pl);
+    }
+
+    if (el === 'earth') {
+      // Rock formations
+      for (let r=0; r<4; r++) {
+        const h = 4 + Math.random()*10;
+        const geo = new THREE.BoxGeometry(2+Math.random()*3, h, 2+Math.random()*3);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x4a3a20, roughness:0.95, metalness:0.1 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(bx+rand(-12,12), h/2-0.5, bz+rand(-12,12));
+        m.rotation.y = rand(0, Math.PI);
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+      }
+      const pl = new THREE.PointLight(0x6A994E, 2, 30);
+      pl.position.set(bx, 6, bz);
+      scene.add(pl);
+    }
+
+    if (el === 'air') {
+      // Floating stones
+      for (let r=0; r<4; r++) {
+        const geo = new THREE.DodecahedronGeometry(1.5+Math.random()*2.5, 1);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x8877bb, roughness:0.5, metalness:0.3 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(bx+rand(-10,10), 6+Math.random()*8, bz+rand(-10,10));
+        m.userData.floatOffset = Math.random()*Math.PI*2;
+        m.userData.isFloating = true;
+        m.castShadow = true;
+        scene.add(m);
+      }
+      // Air currents visual (rings)
+      for (let r=0; r<3; r++) {
+        const rGeo = new THREE.TorusGeometry(3+r*2, 0.12, 8, 32);
+        const rMat = new THREE.MeshStandardMaterial({ color: 0xC8B8FF, emissive:0xC8B8FF, emissiveIntensity:0.5, transparent:true, opacity:0.4 });
+        const ring = new THREE.Mesh(rGeo, rMat);
+        ring.position.set(bx, 2+r*3, bz);
+        ring.rotation.x = Math.PI/2;
+        ring.userData.spinRing = true;
+        scene.add(ring);
+      }
+      const pl = new THREE.PointLight(0xC8B8FF, 2, 35);
+      pl.position.set(bx, 8, bz);
+      scene.add(pl);
+    }
+  });
+
+  // Central arena platform
+  const arenaGeo = new THREE.CylinderGeometry(12, 14, 1.5, 8);
+  const arenaMat = new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness:0.7, metalness:0.4 });
+  const arena = new THREE.Mesh(arenaGeo, arenaMat);
+  arena.position.set(0, 0.5, 0);
+  arena.castShadow = arena.receiveShadow = true;
+  scene.add(arena);
+
+  // Avatar symbol on platform
+  const symbolGeo = new THREE.CircleGeometry(8, 4);
+  const symbolMat = new THREE.MeshStandardMaterial({ color:0xFFD700, emissive:0xFFD700, emissiveIntensity:0.5 });
+  const symbol = new THREE.Mesh(symbolGeo, symbolMat);
+  symbol.rotation.x = -Math.PI/2;
+  symbol.rotation.z = Math.PI/4;
+  symbol.position.set(0, 1.26, 0);
+  scene.add(symbol);
+
+  // Trees / bamboo
+  for (let t=0; t<40; t++) {
+    const angle = Math.random()*Math.PI*2;
+    const dist = 30 + Math.random()*100;
+    if (dist > 170) continue;
+    const x = Math.cos(angle)*dist;
+    const z = Math.sin(angle)*dist;
+    const h = 4+Math.random()*10;
+    const tGeo = new THREE.CylinderGeometry(0.2, 0.4, h, 5);
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x1a5530, roughness:0.9 });
+    const tree = new THREE.Mesh(tGeo, tMat);
+    tree.position.set(x, h/2, z);
+    tree.castShadow = true;
+    scene.add(tree);
+    // Foliage
+    const fGeo = new THREE.SphereGeometry(2+Math.random()*2, 6, 5);
+    const fMat = new THREE.MeshStandardMaterial({ color: 0x2a7040+Math.floor(Math.random()*0x101010), roughness:0.9 });
+    const foliage = new THREE.Mesh(fGeo, fMat);
+    foliage.position.set(x, h+1, z);
+    foliage.castShadow = true;
+    scene.add(foliage);
+  }
+
+  // Storm ring visual
+  const stormGeo = new THREE.TorusGeometry(200, 3, 16, 64);
+  const stormMat = new THREE.MeshStandardMaterial({ color:0x8844ff, emissive:0x8844ff, emissiveIntensity:1, transparent:true, opacity:0.6 });
+  const stormMesh = new THREE.Mesh(stormGeo, stormMat);
+  stormMesh.rotation.x = Math.PI/2;
+  stormMesh.position.y = 1;
+  stormMesh.name = 'stormRing';
+  scene.add(stormMesh);
+}
+
+function buildSkyDome() {
+  const skyGeo = new THREE.SphereGeometry(490, 32, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    uniforms: {
+      topColor:    { value: new THREE.Color(0x050d1a) },
+      bottomColor: { value: new THREE.Color(0x0d1a2e) },
+      offset:      { value: 0.4 },
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 bottomColor;
+      uniform float offset;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        gl_FragColor = vec4(mix(bottomColor, topColor, max(h+offset, 0.0)), 1.0);
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
+  sky.name = 'sky';
+  scene.add(sky);
+
+  // Moon
+  const moonGeo = new THREE.SphereGeometry(8, 16, 16);
+  const moonMat = new THREE.MeshStandardMaterial({ color:0xddeeff, emissive:0xaaccee, emissiveIntensity:0.8 });
+  const moon = new THREE.Mesh(moonGeo, moonMat);
+  moon.position.set(200, 300, -400);
+  scene.add(moon);
+
+  // Moon glow
+  const moonLight = new THREE.PointLight(0xaaccee, 1, 600);
+  moonLight.position.copy(moon.position);
+  scene.add(moonLight);
+}
+
+function buildStars() {
+  const starCount = 2000;
+  const starGeo = new THREE.BufferGeometry();
+  const positions = new Float32Array(starCount*3);
+  for (let i=0; i<starCount; i++) {
+    const theta = Math.random()*Math.PI*2;
+    const phi = Math.acos(2*Math.random()-1);
+    const r = 450+Math.random()*20;
+    positions[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+    positions[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+    positions[i*3+2] = r*Math.cos(phi);
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const starMat = new THREE.PointsMaterial({ color:0xffffff, size:0.8, transparent:true, opacity:0.8 });
+  scene.add(new THREE.Points(starGeo, starMat));
+}
+
+// ── PLAYER MODELS ─────────────────────────────────────────────
+function createPlayerMesh(element, isUser=false) {
+  const col = ELEMENT_COLORS[element];
+  const group = new THREE.Group();
+
+  // Body
+  const bodyGeo = new THREE.CylinderGeometry(0.35, 0.35, 1.2, 8);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: col.main, roughness:0.5, metalness:0.3 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.y = 0.6;
+  body.castShadow = true;
+  group.add(body);
+
+  // Head
+  const headGeo = new THREE.SphereGeometry(0.28, 12, 10);
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xffe0c0, roughness:0.7 });
+  const head = new THREE.Mesh(headGeo, headMat);
+  head.position.y = 1.45;
+  head.castShadow = true;
+  group.add(head);
+
+  // Element aura
+  const auraGeo = new THREE.SphereGeometry(0.7, 12, 10);
+  const auraMat = new THREE.MeshStandardMaterial({
+    color: col.main,
+    emissive: col.main,
+    emissiveIntensity: 0.6,
+    transparent: true,
+    opacity: 0.25,
+    wireframe: true,
+  });
+  const aura = new THREE.Mesh(auraGeo, auraMat);
+  aura.position.y = 0.7;
+  aura.name = 'aura';
+  group.add(aura);
+
+  // Point light on player
+  const pl = new THREE.PointLight(col.main, isUser ? 2 : 1, 8);
+  pl.position.y = 1;
+  pl.name = 'playerLight';
+  group.add(pl);
+
+  // Legs
+  ['left','right'].forEach((side, i) => {
+    const lGeo = new THREE.CylinderGeometry(0.14, 0.12, 0.7, 6);
+    const lMat = new THREE.MeshStandardMaterial({ color: darken(col.main, 0.5), roughness:0.8 });
+    const leg = new THREE.Mesh(lGeo, lMat);
+    leg.position.set(i===0 ? -0.18 : 0.18, 0.01, 0);
+    leg.name = side+'Leg';
+    group.add(leg);
+  });
+
+  // Arms
+  ['left','right'].forEach((side, i) => {
+    const aGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.6, 6);
+    const aMat = new THREE.MeshStandardMaterial({ color: col.main, roughness:0.5, metalness:0.2 });
+    const arm = new THREE.Mesh(aGeo, aMat);
+    arm.position.set(i===0 ? -0.5 : 0.5, 0.8, 0);
+    arm.rotation.z = i===0 ? 0.4 : -0.4;
+    arm.name = side+'Arm';
+    group.add(arm);
+  });
+
+  // Element-specific accessory
+  if (element === 'fire') {
+    const flameGeo = new THREE.ConeGeometry(0.2, 0.6, 5);
+    const flameMat = new THREE.MeshStandardMaterial({ color:0xFF6600, emissive:0xFF3300, emissiveIntensity:2 });
+    const flame = new THREE.Mesh(flameGeo, flameMat);
+    flame.position.set(0, 1.9, 0);
+    flame.name = 'element-accessory';
+    group.add(flame);
+  }
+  if (element === 'water') {
+    const waveGeo = new THREE.TorusGeometry(0.3, 0.06, 8, 16);
+    const waveMat = new THREE.MeshStandardMaterial({ color:0x00B4D8, emissive:0x00B4D8, emissiveIntensity:1, transparent:true, opacity:0.8 });
+    const wave = new THREE.Mesh(waveGeo, waveMat);
+    wave.position.set(0, 1.9, 0);
+    wave.name = 'element-accessory';
+    group.add(wave);
+  }
+  if (element === 'earth') {
+    const stoneGeo = new THREE.DodecahedronGeometry(0.18, 0);
+    const stoneMat = new THREE.MeshStandardMaterial({ color:0x6A994E, roughness:0.9 });
+    for (let s=0; s<3; s++) {
+      const stone = new THREE.Mesh(stoneGeo, stoneMat);
+      const a = (s/3)*Math.PI*2;
+      stone.position.set(Math.cos(a)*0.55, 0.7, Math.sin(a)*0.55);
+      stone.name = 'element-accessory';
+      group.add(stone);
+    }
+  }
+  if (element === 'air') {
+    const windGeo = new THREE.TorusGeometry(0.5, 0.04, 6, 20);
+    const windMat = new THREE.MeshStandardMaterial({ color:0xC8B8FF, emissive:0xC8B8FF, emissiveIntensity:0.8, transparent:true, opacity:0.6 });
+    for (let w=0; w<2; w++) {
+      const wind = new THREE.Mesh(windGeo, windMat);
+      wind.rotation.x = (w/2)*Math.PI;
+      wind.position.y = 0.7;
+      wind.name = 'element-accessory';
+      group.add(wind);
+    }
+  }
+
+  return group;
+}
+
+function darken(hex, factor) {
+  const r = ((hex >> 16) & 0xff) * factor | 0;
+  const g = ((hex >>  8) & 0xff) * factor | 0;
+  const b = ((hex      ) & 0xff) * factor | 0;
+  return (r<<16)|(g<<8)|b;
+}
+
+// ── SPAWN PLAYERS ─────────────────────────────────────────────
+function spawnPlayers() {
+  const elements = ['fire','fire','fire','water','water','water','earth','earth','earth','air','air','air'];
+  // Shuffle a bit
+  for (let i=elements.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [elements[i],elements[j]] = [elements[j],elements[i]];
+  }
+
+  // Place player element
+  elements[0] = player.element;
+
+  for (let i=0; i<12; i++) {
+    const angle = (i/12)*Math.PI*2 + Math.random()*0.3;
+    const dist  = 60 + Math.random()*40;
+    const x = Math.cos(angle)*dist;
+    const z = Math.sin(angle)*dist;
+    const isUser = (i===0);
+    const el = elements[i];
+
+    const mesh = createPlayerMesh(el, isUser);
+    mesh.position.set(x, 1, z);
+    scene.add(mesh);
+
+    const p = {
+      id: i,
+      element: el,
+      mesh,
+      hp: 100,
+      alive: true,
+      isUser,
+      velocity: new THREE.Vector3(),
+      onGround: true,
+      aiTarget: null,
+      aiTimer: Math.random()*3,
+      aiState: 'wander',
+      lastAttack: 0,
+    };
+    players.push(p);
+  }
+}
+
+// ── ABILITY SYSTEM ────────────────────────────────────────────
+const abilityCooldowns = [0,0,0,0];
+const abilityCooldownTimes = [1.5, 3, 5, 8];
+
+function useAbility(slot) {
+  if (!player.alive) return;
+  const now = clock.getElapsedTime ? clock.getElapsedTime() : performance.now()/1000;
+  if (abilityCooldowns[slot] > now) return;
+  abilityCooldowns[slot] = now + abilityCooldownTimes[slot];
+
+  const col = ELEMENT_COLORS[player.element];
+  const userMesh = players.find(p=>p.isUser)?.mesh;
+  if (!userMesh) return;
+
+  // Slot 3 = F = Shield (self buff)
+  if (slot === 3) {
+    showNotif(`${ELEMENT_ABILITIES[player.element][3]} activated!`);
+    // Shield visual
+    spawnAbilityEffect(userMesh.position.clone().add(new THREE.Vector3(0,0.7,0)), col.main, 2);
+    return;
+  }
+
+  // Fire projectile in camera direction
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+
+  const sizes = [0.3, 0.5, 0.8];
+  const speeds = [35, 25, 20];
+  const damages = [15, 25, 35];
+  const sz = sizes[slot] || 0.3;
+  const sp = speeds[slot] || 35;
+  const dmg = damages[slot] || 15;
+
+  launchProjectile(userMesh.position.clone().add(new THREE.Vector3(0,1.2,0)), dir, col.main, sp, dmg, sz);
+  spawnAbilityEffect(userMesh.position.clone(), col.main, 1);
+
+  // Animate ability slot
+  const slotEl = document.getElementById('slot'+(slot+1));
+  slotEl.classList.add('cooling');
+  setTimeout(()=>slotEl.classList.remove('cooling'), abilityCooldownTimes[slot]*1000);
+
+  showNotif(ELEMENT_ABILITIES[player.element][slot]);
+}
+
+function launchProjectile(origin, dir, color, speed, damage, size) {
+  const geo = new THREE.SphereGeometry(size, 8, 8);
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    emissive: color,
+    emissiveIntensity: 2,
+    transparent: true,
+    opacity: 0.9,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(origin);
+  scene.add(mesh);
+
+  // Trail light
+  const light = new THREE.PointLight(color, 3, 12);
+  mesh.add(light);
+
+  projectiles.push({ mesh, dir: dir.clone().normalize(), speed, damage, alive: true, age: 0 });
+}
+
+function spawnAbilityEffect(pos, color, scale=1) {
+  const geo = new THREE.SphereGeometry(scale, 8, 8);
+  const mat = new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:2, transparent:true, opacity:0.8 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(pos);
+  scene.add(m);
+  abilityEffects.push({ mesh:m, age:0, maxAge:0.5, startScale:scale });
+}
+
+// Spawn particles burst
+function spawnParticlesBurst(pos, color, count=20) {
+  for (let i=0; i<count; i++) {
+    const geo = new THREE.SphereGeometry(0.1+Math.random()*0.15, 4, 4);
+    const mat = new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:2, transparent:true, opacity:0.9 });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.copy(pos);
+    scene.add(m);
+    const vel = new THREE.Vector3(rand(-1,1), rand(0.5,2), rand(-1,1)).multiplyScalar(rand(3,10));
+    particles.push({ mesh:m, vel, age:0, maxAge: 0.5+Math.random()*0.8 });
+  }
+}
+
+// ── AI ────────────────────────────────────────────────────────
+function updateAI(p, dt, now) {
+  if (!p.alive || p.isUser) return;
+  p.aiTimer -= dt;
+
+  const aliveOthers = players.filter(o=>o.alive && o.id!==p.id);
+  if (aliveOthers.length === 0) return;
+
+  // Pick new target
+  if (!p.aiTarget || !p.aiTarget.alive || p.aiTimer < 0) {
+    p.aiTimer = 1.5 + Math.random()*2;
+    p.aiTarget = aliveOthers[Math.floor(Math.random()*aliveOthers.length)];
+  }
+
+  const target = p.aiTarget;
+  if (!target || !target.mesh) return;
+
+  const dx = target.mesh.position.x - p.mesh.position.x;
+  const dz = target.mesh.position.z - p.mesh.position.z;
+  const dist = Math.sqrt(dx*dx+dz*dz);
+  const speed = 6;
+
+  if (dist > 5) {
+    // Move toward target
+    p.mesh.position.x += (dx/dist)*speed*dt;
+    p.mesh.position.z += (dz/dist)*speed*dt;
+    p.mesh.rotation.y = Math.atan2(dx, dz);
+  }
+
+  // Attack if close enough
+  if (dist < 20 && now - p.lastAttack > 2) {
+    p.lastAttack = now;
+    const dir = new THREE.Vector3(dx, 0, dz).normalize();
+    dir.y = 0.1;
+    const col = ELEMENT_COLORS[p.element];
+    launchProjectile(p.mesh.position.clone().add(new THREE.Vector3(0,1.2,0)), dir, col.main, 18, 10, 0.25);
+  }
+
+  // Keep in storm
+  const px = p.mesh.position.x, pz = p.mesh.position.z;
+  if (Math.sqrt(px*px+pz*pz) > stormRadius*0.9) {
+    p.mesh.position.x *= 0.98;
+    p.mesh.position.z *= 0.98;
+  }
+}
+
+// ── PLAYER MOVEMENT ───────────────────────────────────────────
+function updatePlayer(dt) {
+  const p = players.find(pp=>pp.isUser);
+  if (!p || !p.alive) return;
+
+  const speed = keys['ShiftLeft']||keys['ShiftRight'] ? 14 : 9;
+  const forward = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+  const right   = new THREE.Vector3( Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+  const move    = new THREE.Vector3();
+
+  if (keys['KeyW']) move.add(forward);
+  if (keys['KeyS']) move.sub(forward);
+  if (keys['KeyA']) move.sub(right);
+  if (keys['KeyD']) move.add(right);
+
+  if (move.lengthSq() > 0) {
+    move.normalize().multiplyScalar(speed*dt);
+    p.mesh.position.add(move);
+    p.mesh.rotation.y = Math.atan2(move.x, move.z);
+  }
+
+  // Jump
+  if (keys['Space'] && p.onGround) {
+    p.velocity.y = 12;
+    p.onGround = false;
+  }
+
+  // Gravity
+  p.velocity.y -= 25*dt;
+  p.mesh.position.y += p.velocity.y*dt;
+
+  // Ground collision
+  const groundY = getGroundHeight(p.mesh.position.x, p.mesh.position.z);
+  if (p.mesh.position.y <= groundY + 1) {
+    p.mesh.position.y = groundY + 1;
+    p.velocity.y = 0;
+    p.onGround = true;
+  }
+
+  // Storm damage
+  const px = p.mesh.position.x, pz = p.mesh.position.z;
+  const distFromCenter = Math.sqrt(px*px+pz*pz);
+  if (distFromCenter > stormRadius) {
+    player.hp -= 8*dt;
+    player.hp = Math.max(0, player.hp);
+    document.getElementById('damageFlash').className = 'flash';
+    setTimeout(()=>{ document.getElementById('damageFlash').className=''; }, 300);
+    updateHP();
+    if (player.hp <= 0) killUser();
+  }
+
+  // Camera follow
+  const camDist = 8;
+  const camHeight = 4;
+  camera.position.x = p.mesh.position.x - Math.sin(cameraYaw)*Math.cos(cameraPitch)*camDist;
+  camera.position.z = p.mesh.position.z - Math.cos(cameraYaw)*Math.cos(cameraPitch)*camDist;
+  camera.position.y = p.mesh.position.y + camHeight + Math.sin(cameraPitch)*camDist;
+  camera.lookAt(p.mesh.position.x, p.mesh.position.y+1.2, p.mesh.position.z);
+}
+
+function getGroundHeight(x, z) {
+  const dist = Math.sqrt(x*x+z*z);
+  if (dist >= 180) return -10;
+  return Math.sin(x*0.05)*Math.cos(z*0.05)*3 +
+         Math.sin(x*0.12+1)*Math.sin(z*0.1)*2 +
+         Math.cos(x*0.08)*Math.sin(z*0.15)*1.5;
+}
+
+function updateHP() {
+  const pct = Math.max(0, player.hp/100);
+  document.getElementById('healthFill').style.width = (pct*100)+'%';
+  document.getElementById('hpText').textContent = Math.ceil(player.hp);
+}
+
+// ── PROJECTILE UPDATE ─────────────────────────────────────────
+function updateProjectiles(dt, now) {
+  for (let i=projectiles.length-1; i>=0; i--) {
+    const proj = projectiles[i];
+    if (!proj.alive) { scene.remove(proj.mesh); projectiles.splice(i,1); continue; }
+
+    proj.mesh.position.addScaledVector(proj.dir, proj.speed*dt);
+    proj.age += dt;
+
+    // Gravity slight
+    proj.dir.y -= 0.5*dt;
+
+    if (proj.age > 4) { proj.alive=false; continue; }
+
+    // Hit detection
+    for (const p of players) {
+      if (!p.alive) continue;
+      const dist = proj.mesh.position.distanceTo(p.mesh.position.clone().add(new THREE.Vector3(0,0.7,0)));
+      if (dist < 1.2) {
+        // Hit!
+        const col = ELEMENT_COLORS[p.element];
+        spawnParticlesBurst(proj.mesh.position.clone(), col.main, 15);
+        proj.alive = false;
+
+        if (p.isUser) {
+          player.hp -= proj.damage;
+          player.hp = Math.max(0, player.hp);
+          document.getElementById('damageFlash').className = 'flash';
+          setTimeout(()=>{ document.getElementById('damageFlash').className=''; }, 300);
+          updateHP();
+          if (player.hp <= 0) killUser();
+        } else {
+          p.hp -= proj.damage;
+          if (p.hp <= 0 && p.alive) {
+            killPlayer(p);
+          }
+        }
+        break;
+      }
+    }
+  }
+}
+
+function killPlayer(p) {
+  p.alive = false;
+  p.mesh.visible = false;
+  aliveCount--;
+  document.getElementById('aliveCount').textContent = aliveCount;
+
+  // Kill feed
+  const elements = ['🔥','🌊','🪨','🌪️'];
+  const el = p.element;
+  const killer = players.find(k=>k.alive && k.id !== p.id);
+  const killerName = killer ? `${ELEMENT_EMOJIS[killer.element]} ${killer.element}` : 'Storm';
+  addKillFeed(`${killerName} → ${ELEMENT_EMOJIS[el]} eliminated`);
+
+  spawnParticlesBurst(p.mesh.position.clone().add(new THREE.Vector3(0,0.7,0)), ELEMENT_COLORS[p.element].main, 30);
+
+  checkWin();
+}
+
+function killUser() {
+  player.alive = false;
+  const userP = players.find(p=>p.isUser);
+  if (userP) { userP.alive = false; userP.mesh.visible = false; }
+  showEndScreen(false);
+}
+
+function checkWin() {
+  const aliveNonUser = players.filter(p=>p.alive && !p.isUser);
+  if (aliveNonUser.length === 0 && player.alive) {
+    showEndScreen(true);
+  }
+  if (aliveCount <= 1 && player.alive) {
+    showEndScreen(true);
+  }
+}
+
+function showEndScreen(won) {
+  gameRunning = false;
+  clearInterval(stormInterval);
+  const endScreen = document.getElementById('endScreen');
+  endScreen.style.display = 'flex';
+  const title = document.getElementById('endTitle');
+  const sub   = document.getElementById('endSubtitle');
+  if (won) {
+    title.textContent = '🏆 VICTORY';
+    title.style.color = '#FFD700';
+    sub.textContent = `You are the Last Bender Standing`;
+  } else {
+    title.textContent = '💀 ELIMINATED';
+    title.style.color = '#FF4E1A';
+    sub.textContent = `${aliveCount} players remain — better luck next time`;
+  }
+}
+
+function addKillFeed(msg) {
+  const feed = document.getElementById('killFeed');
+  const el = document.createElement('div');
+  el.className = 'kill-entry';
+  el.textContent = msg;
+  feed.appendChild(el);
+  killFeedItems.push(el);
+  if (killFeedItems.length > 5) {
+    const old = killFeedItems.shift();
+    old.remove();
+  }
+  setTimeout(()=>{ el.remove(); }, 5000);
+}
+
+// ── STORM ─────────────────────────────────────────────────────
+function startStorm() {
+  stormTimer = 120;
+  stormInterval = setInterval(() => {
+    if (!gameRunning) return;
+    stormTimer--;
+    document.getElementById('stormTime').textContent = stormTimer+'s';
+
+    if (stormTimer <= 0) {
+      stormTimer = 60;
+      stormRadius = Math.max(20, stormRadius - 30);
+      // Update storm ring in scene
+      const ring = scene.getObjectByName('stormRing');
+      if (ring) ring.geometry = new THREE.TorusGeometry(stormRadius, 3, 16, 64);
+    }
+  }, 1000);
+}
+
+// ── ANIMATE ───────────────────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = clock.getElapsedTime ? clock.getElapsedTime() : performance.now()/1000;
+
+  if (!gameRunning) {
+    renderer.render(scene, camera);
+    return;
+  }
+
+  // Player
+  if (player.alive) updatePlayer(dt);
+
+  // AI
+  for (const p of players) updateAI(p, dt, now);
+
+  // Projectiles
+  updateProjectiles(dt, now);
+
+  // Particles
+  for (let i=particles.length-1; i>=0; i--) {
+    const p = particles[i];
+    p.age += dt;
+    if (p.age >= p.maxAge) { scene.remove(p.mesh); particles.splice(i,1); continue; }
+    p.vel.y -= 15*dt;
+    p.mesh.position.addScaledVector(p.vel, dt);
+    const t = p.age/p.maxAge;
+    p.mesh.material.opacity = 1-t;
+    p.mesh.scale.setScalar(1-t*0.5);
+  }
+
+  // Ability effects
+  for (let i=abilityEffects.length-1; i>=0; i--) {
+    const e = abilityEffects[i];
+    e.age += dt;
+    if (e.age >= e.maxAge) { scene.remove(e.mesh); abilityEffects.splice(i,1); continue; }
+    const t = e.age/e.maxAge;
+    e.mesh.scale.setScalar(1+t*4);
+    e.mesh.material.opacity = (1-t)*0.8;
+  }
+
+  // Animate floating objects & accessories
+  scene.traverse(obj => {
+    if (obj.userData.isFloating) {
+      obj.position.y += Math.sin(now*1.5 + obj.userData.floatOffset)*0.01;
+      obj.rotation.y += dt*0.5;
+    }
+    if (obj.userData.spinRing) {
+      obj.rotation.z += dt*1.2;
+    }
+    if (obj.name === 'aura') {
+      obj.rotation.y += dt*1.5;
+      obj.rotation.x += dt*0.8;
+    }
+    if (obj.name === 'element-accessory') {
+      obj.rotation.y += dt*2;
+    }
+  });
+
+  // Animate legs for moving players
+  players.forEach(p => {
+    if (!p.alive) return;
+    const isMoving = !p.isUser || (keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD']);
+    if (isMoving) {
+      const leftLeg = p.mesh.getObjectByName('leftLeg');
+      const rightLeg = p.mesh.getObjectByName('rightLeg');
+      if (leftLeg && rightLeg) {
+        leftLeg.rotation.x = Math.sin(now*10)*0.4;
+        rightLeg.rotation.x = -Math.sin(now*10)*0.4;
+      }
+    }
+  });
+
+  // Update minimap
+  updateMinimap();
+
+  renderer.render(scene, camera);
+}
+
+function updateMinimap() {
+  if (!minimapCtx) return;
+  const ctx = minimapCtx;
+  const W = 160, H = 160;
+  const scale = W / (stormRadius*2.2);
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  ctx.fillStyle = 'rgba(10,20,40,0.9)';
+  ctx.beginPath();
+  ctx.arc(W/2,H/2,W/2,0,Math.PI*2);
+  ctx.fill();
+
+  // Storm circle
+  ctx.strokeStyle = 'rgba(120,60,220,0.7)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(W/2, H/2, stormRadius*scale, 0, Math.PI*2);
+  ctx.stroke();
+
+  // Players
+  players.forEach(p => {
+    if (!p.alive) return;
+    const col = ELEMENT_COLORS[p.element];
+    const mx = W/2 + p.mesh.position.x*scale;
+    const my = H/2 + p.mesh.position.z*scale;
+    ctx.fillStyle = p.isUser ? '#FFD700' : col.cssGlow;
+    ctx.beginPath();
+    ctx.arc(mx, my, p.isUser ? 5 : 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  // Compass
+  ctx.fillStyle = 'rgba(255,255,255,0.3)';
+  ctx.font = '10px Inter';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', W/2, 12);
+}
+
+function rand(a,b) { return a + Math.random()*(b-a); }
+
+// ── AMBIENT PARTICLES ─────────────────────────────────────────
+function spawnAmbientParticles() {
+  if (!gameRunning) return;
+  // Random element glow particle
+  const elements = ['fire','water','earth','air'];
+  const el = elements[Math.floor(Math.random()*4)];
+  const col = ELEMENT_COLORS[el];
+  const x = rand(-150,150), z = rand(-150,150);
+  const groundY = getGroundHeight(x,z);
+  const geo = new THREE.SphereGeometry(0.08+Math.random()*0.1, 4, 4);
+  const mat = new THREE.MeshStandardMaterial({ color: col.main, emissive:col.main, emissiveIntensity:3, transparent:true, opacity:0.8 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, groundY+0.5, z);
+  scene.add(m);
+  particles.push({ mesh:m, vel: new THREE.Vector3(rand(-0.5,0.5), rand(1,3), rand(-0.5,0.5)), age:0, maxAge:1.5+Math.random()*2 });
+}
+
+setInterval(spawnAmbientParticles, 300);
+
+// ── CSS PARTICLES IN MENU ─────────────────────────────────────
+function createMenuParticles() {
+  const colors = ['#FF4E1A','#00B4D8','#6A994E','#C8B8FF','#FFD700'];
+  for (let i=0; i<50; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = 2+Math.random()*6;
+    p.style.width = size+'px';
+    p.style.height = size+'px';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.left = Math.random()*100+'vw';
+    p.style.bottom = '-20px';
+    p.style.animationDuration = (6+Math.random()*14)+'s';
+    p.style.animationDelay = (Math.random()*10)+'s';
+    p.style.filter = `blur(${Math.random()*2}px)`;
+    document.getElementById('menuBg').appendChild(p);
+  }
+}
+createMenuParticles();
+</script>
+</body>
+</html>
